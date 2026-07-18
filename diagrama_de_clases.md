@@ -1,203 +1,223 @@
-# Diagrama de Clases de MediRecord 🏥💊
+# Diagrama de Clases de MediRecord🏥💊
 
-Este documento contiene el **Diagrama de Clases (UML)** completo del sistema **MediRecord** (.NET 8 C# + Entity Framework Core + SQLite + React Ionic).
+Este documento contiene el **Diagrama de Clases UML** traducido completamente al **español** para el sistema **MediRecord** (.NET 8 C# + Entity Framework Core + SQLite + React Ionic).
 
 ---
 
-## 1. Diagrama de Clases (UML / Mermaid)
+## 1. Diagrama de Clases UML (Formato Visual Mermaid)
 
 ```mermaid
 classDiagram
     %% ==========================================
-    %% MODELOS DE DOMINIO (ENTITY FRAMEWORK)
+    %% MODELOS DE DOMINIO Y DATOS
     %% ==========================================
-    class User {
+    class Usuario {
         +int Id
-        +string Name
-        +string Email
-        +string Password
-        +string Role
-        +string? ContactEmail
-        +string? LinkingCode
-        +List~Medicine~ Medicines
-        +List~PatientRelativeLink~ PatientLinks
-        +List~PatientRelativeLink~ RelativeLinks
+        +string Nombre
+        +string Correo
+        +string Contraseña
+        +string Rol
+        +string? CorreoContacto
+        +string? CodigoVinculacion
+        +Lista~Medicamento~ Medicamentos
+        +Lista~VinculoPacienteFamiliar~ EnlacesComoPaciente
+        +Lista~VinculoPacienteFamiliar~ EnlacesComoFamiliar
     }
 
-    class Medicine {
+    class Medicamento {
         +int Id
-        +int UserId
-        +User? User
-        +string Name
-        +string Dosage
-        +string Instructions
-        +string Weekdays
-        +string AlarmTime
-        +string AlarmSound
-        +List~DoseSchedule~ DoseSchedules
+        +int IdUsuario
+        +Usuario? Usuario
+        +string Nombre
+        +string Dosis
+        +string Indicaciones
+        +string DiasSemana
+        +string HoraAlarma
+        +string SonidoAlarma
+        +Lista~AgendaDeTomas~ AgendaDeTomas
     }
 
-    class DoseSchedule {
+    class AgendaDeTomas {
         +int Id
-        +int MedicineId
-        +Medicine? Medicine
-        +DateTime ScheduledTime
-        +bool IsConfirmed
-        +DateTime? ConfirmedTime
-        +bool AlertSent
+        +int IdMedicamento
+        +Medicamento? Medicamento
+        +FechaHora HoraProgramada
+        +bool EstaConfirmado
+        +FechaHora? HoraConfirmacion
+        +bool AlertaEnviada
     }
 
-    class PatientRelativeLink {
+    class VinculoPacienteFamiliar {
         +int Id
-        +int PatientId
-        +User? Patient
-        +int RelativeId
-        +User? Relative
+        +int IdPaciente
+        +Usuario? Paciente
+        +int IdFamiliar
+        +Usuario? Familiar
     }
 
     %% ==========================================
-    %% CONTEXTO DE DATOS Y SERVICIOS BACKEND
+    %% PERSISTENCIA Y SERVICIOS DEL BACKEND
     %% ==========================================
-    class DataContext {
-        +DbSet~User~ Users
-        +DbSet~Medicine~ Medicines
-        +DbSet~DoseSchedule~ DoseSchedules
-        +DbSet~PatientRelativeLink~ PatientRelativeLinks
-        #OnModelCreating(ModelBuilder)
+    class ContextoDeDatos {
+        +Conjunto~Usuario~ Usuarios
+        +Conjunto~Medicamento~ Medicamentos
+        +Conjunto~AgendaDeTomas~ AgendaDeTomas
+        +Conjunto~VinculoPacienteFamiliar~ VinculosPacienteFamiliar
+        #AlCrearModelo(ConstructorModelo)
     }
 
-    class IEmailService {
+    class InterfazServicioCorreo {
         <<interface>>
-        +SendEmailAsync(string to, string subject, string body) Task
+        +EnviarCorreoAsync(destino, asunto, cuerpo) Tarea
     }
 
-    class EmailService {
-        -IConfiguration _config
-        +SendEmailAsync(string to, string subject, string body) Task
+    class ServicioCorreo {
+        -Configuracion _configuracion
+        +EnviarCorreoAsync(destino, asunto, cuerpo) Tarea
     }
 
-    class DoseAlertService {
-        -IServiceScopeFactory _scopeFactory
-        -ILogger~DoseAlertService~ _logger
-        #ExecuteAsync(CancellationToken) Task
-        -CheckPendingDosesAsync(CancellationToken) Task
-    }
-
-    %% ==========================================
-    %% CONTROLADORES API REST
-    %% ==========================================
-    class AuthController {
-        -DataContext _context
-        +Register(UserDto) Task~IActionResult~
-        +Login(LoginDto) Task~IActionResult~
-        -GenerateLinkingCode() string
-    }
-
-    class MedicinesController {
-        -DataContext _context
-        +GetMedicines(int userId) Task~IActionResult~
-        +Create(Medicine medicine) Task~IActionResult~
-        +Delete(int id) Task~IActionResult~
-        -GenerateDosesForMedicine(Medicine medicine) Task
-    }
-
-    class DosesController {
-        -DataContext _context
-        +GetTodayDoses(int userId) Task~IActionResult~
-        +ConfirmDose(int id) Task~IActionResult~
-    }
-
-    class LinksController {
-        -DataContext _context
-        +LinkPatient(LinkRequestDto request) Task~IActionResult~
-        +GetLinkedPatients(int relativeId) Task~IActionResult~
-        +UnlinkPatient(int relativeId, int patientId) Task~IActionResult~
+    class ServicioAlertasDosis {
+        -FabricaAmbitores _fabricaAmbitores
+        -RegistradorLog _registrador
+        #EjecutarAsync(TokenCancelacion) Tarea
+        -VerificarDosisPendientesAsync(TokenCancelacion) Tarea
     }
 
     %% ==========================================
-    %% CLIENTE Y COMPONENTES FRONTEND
+    %% CONTROLADORES DE LA API REST (.NET)
     %% ==========================================
-    class ApiService {
-        +login(email, password) Task~User~
-        +register(name, email, password, role, contactEmail) Task~User~
-        +getMedicines(userId) Task~List~Medicine~~
-        +createMedicine(medicine) Task~Medicine~
-        +deleteMedicine(id) Task
-        +getTodayDoses(userId) Task~List~DoseSchedule~~
-        +confirmDose(doseId) Task
-        +linkPatient(relativeId, code) Task
-        +getLinkedPatients(relativeId) Task~List~User~~
-        +unlinkPatient(relativeId, patientId) Task
+    class ControladorAutenticacion {
+        -ContextoDeDatos _contexto
+        +Registrar(DatosRegistro) Tarea~ResultadoAccion~
+        +IniciarSesion(DatosLogin) Tarea~ResultadoAccion~
+        -GenerarCodigoVinculacion() string
     }
 
-    class AlarmNotifier {
-        -User? currentUser
-        -DoseSchedule? activeAlarmDose
-        -HTMLAudioElement? alarmAudioRef
-        +checkDoses() Task
-        +handleConfirmAlarm() Task
-        +stopAudio() void
+    class ControladorMedicamentos {
+        -ContextoDeDatos _contexto
+        +ObtenerMedicamentos(idUsuario) Tarea~ResultadoAccion~
+        +CrearMedicamento(medicamento) Tarea~ResultadoAccion~
+        +EliminarMedicamento(id) Tarea~ResultadoAccion~
+        -GenerarTomasParaMedicamento(medicamento) Tarea
     }
 
-    class RelativeAlertNotifier {
-        -User? currentUser
-        -Object? activeAlert
-        -HTMLAudioElement? alertAudioRef
-        +checkPatientDoses() Task
-        +handleDismissAlert() void
+    class ControladorDosis {
+        -ContextoDeDatos _contexto
+        +ObtenerDosisDeHoy(idUsuario) Tarea~ResultadoAccion~
+        +ConfirmarToma(idDosis) Tarea~ResultadoAccion~
+    }
+
+    class ControladorVinculaciones {
+        -ContextoDeDatos _contexto
+        +VincularPaciente(solicitud) Tarea~ResultadoAccion~
+        +ObtenerPacientesVinculados(idFamiliar) Tarea~ResultadoAccion~
+        +DesvincularPaciente(idFamiliar, idPaciente) Tarea~ResultadoAccion~
     }
 
     %% ==========================================
-    %% RELACIONES ENTRE CLASES
+    %% CLIENTE Y MONITORES DEL FRONTEND (REACT / IONIC)
     %% ==========================================
-    User "1" -- "*" Medicine : posee
-    Medicine "1" -- "*" DoseSchedule : genera
-    User "1" -- "*" PatientRelativeLink : es paciente en
-    User "1" -- "*" PatientRelativeLink : es familiar en
+    class ServicioApiCliente {
+        +iniciarSesion(correo, contraseña) Tarea~Usuario~
+        +registrar(nombre, correo, contraseña, rol, correoContacto) Tarea~Usuario~
+        +obtenerMedicamentos(idUsuario) Tarea~Lista~Medicamento~~
+        +crearMedicamento(medicamento) Tarea~Medicamento~
+        +eliminarMedicamento(id) Tarea
+        +obtenerDosisDeHoy(idUsuario) Tarea~Lista~AgendaDeTomas~~
+        +confirmarToma(idDosis) Tarea
+        +vincularPaciente(idFamiliar, codigo) Tarea
+        +obtenerPacientesVinculados(idFamiliar) Tarea~Lista~Usuario~~
+        +desvincularPaciente(idFamiliar, idPaciente) Tarea
+    }
 
-    DataContext --> User : persiste
-    DataContext --> Medicine : persiste
-    DataContext --> DoseSchedule : persiste
-    DataContext --> PatientRelativeLink : persiste
+    class NotificadorAlarmaPaciente {
+        -Usuario? usuarioActual
+        -AgendaDeTomas? dosisAlarmaActiva
+        -ElementoAudioHTML? referenciaAudio
+        +verificarDosis() Tarea
+        +confirmarAlarma() Tarea
+        +detenerAudio() vacio
+    }
 
-    AuthController --> DataContext : utiliza
-    MedicinesController --> DataContext : utiliza
-    DosesController --> DataContext : utiliza
-    LinksController --> DataContext : utiliza
+    class NotificadorAlertaFamiliar {
+        -Usuario? usuarioActual
+        -Objeto? alertaActiva
+        -ElementoAudioHTML? referenciaAudio
+        +verificarDosisDePacientes() Tarea
+        +cerrarAlerta() vacio
+    }
 
-    DoseAlertService --> DataContext : consulta tomas vencidas
-    DoseAlertService --> IEmailService : envía notificaciones
-    EmailService ..|> IEmailService : implementa
+    %% ==========================================
+    %% RELACIONES ENTRE LAS CLASES
+    %% ==========================================
+    Usuario "1" -- "*" Medicamento : posee
+    Medicamento "1" -- "*" AgendaDeTomas : programa
+    Usuario "1" -- "*" VinculoPacienteFamiliar : es paciente en
+    Usuario "1" -- "*" VinculoPacienteFamiliar : es familiar en
 
-    ApiService ..> AuthController : HTTP REST
-    ApiService ..> MedicinesController : HTTP REST
-    ApiService ..> DosesController : HTTP REST
-    ApiService ..> LinksController : HTTP REST
+    ContextoDeDatos --> Usuario : persiste
+    ContextoDeDatos --> Medicamento : persiste
+    ContextoDeDatos --> AgendaDeTomas : persiste
+    ContextoDeDatos --> VinculoPacienteFamiliar : persiste
 
-    AlarmNotifier ..> ApiService : solicita dosis del día
-    RelativeAlertNotifier ..> ApiService : solicita estado del paciente
+    ControladorAutenticacion --> ContextoDeDatos : utiliza
+    ControladorMedicamentos --> ContextoDeDatos : utiliza
+    ControladorDosis --> ContextoDeDatos : utiliza
+    ControladorVinculaciones --> ContextoDeDatos : utiliza
+
+    ServicioAlertasDosis --> ContextoDeDatos : consulta tomas retrasadas
+    ServicioAlertasDosis --> InterfazServicioCorreo : despacha alertas
+    ServicioCorreo ..|> InterfazServicioCorreo : implementa
+
+    ServicioApiCliente ..> ControladorAutenticacion : peticiones HTTP REST
+    ServicioApiCliente ..> ControladorMedicamentos : peticiones HTTP REST
+    ServicioApiCliente ..> ControladorDosis : peticiones HTTP REST
+    ServicioApiCliente ..> ControladorVinculaciones : peticiones HTTP REST
+
+    NotificadorAlarmaPaciente ..> ServicioApiCliente : consulta dosis diarias
+    NotificadorAlertaFamiliar ..> ServicioApiCliente : monitorea pacientes a cargo
 ```
 
 ---
 
-## 2. Explicación de Componentes
+## 2. Descripción de las Clases y Modelos en Español
 
-### 👤 `User`
-Contiene la información de autenticación y rol (`AdultoMayor` o `Familiar`). Los pacientes poseen un código de vinculación único `MR-XXXXXX` (`LinkingCode`).
+### 👤 `Usuario`
+Representa la cuenta de un usuario en el sistema.
+- **`Rol`**: Define los permisos y funciones (`"AdultoMayor"` para paciente o `"Familiar"` para el supervisor).
+- **`CodigoVinculacion`**: Código único de 6 dígitos autogenerado (ej. `MR-123456`) que el paciente comparte para ser supervisado.
+- **`CorreoContacto`**: Correo electrónico secundario de respaldo.
 
-### 💊 `Medicine`
-Contiene los detalles de un tratamiento (nombre, dosis, horario `AlarmTime`, días seleccionados `Weekdays` y el archivo de sonido elegido `AlarmSound`).
+### 💊 `Medicamento`
+Define el tratamiento médico prescrito para un usuario.
+- **`DiasSemana`**: Cadena con los días programados (ej. `"1,3,5"` donde 1 = Lunes, 7 = Domingo).
+- **`HoraAlarma`**: Hora fija diaria de la toma en formato de 24 horas (`HH:mm`).
+- **`SonidoAlarma`**: Nombre del archivo de audio seleccionado (`digital-alarm.mp3` o `ringtone-gentle.mp3`).
 
-### 📅 `DoseSchedule`
-Representa cada toma generada en la agenda del paciente con su hora exacta `ScheduledTime`, si fue confirmada `IsConfirmed` y si ya se alertó al familiar `AlertSent`.
+### 📅 `AgendaDeTomas`
+Instancia diaria individual de cada dosis programada.
+- **`HoraProgramada`**: Fecha y hora exacta de la toma.
+- **`EstaConfirmado`**: Verdadero si el paciente presionó el botón "Confirmar Toma".
+- **`AlertaEnviada`**: Evita notificaciones de correo repetidas tras superar los 4 minutos de retraso.
 
-### 🔗 `PatientRelativeLink`
-Tabla intermedia que relaciona a un `AdultoMayor` (`Patient`) con sus `Familiares` (`Relative`) vinculados por código.
+### 🔗 `VinculoPacienteFamiliar`
+Tabla de asociación que enlaza a un **Paciente** con uno o múltiples **Familiares**.
 
 ---
 
-## 3. Servicios y Controladores
+## 3. Componentes Backend y Controladores API
 
-- **`DoseAlertService`**: Servicio automático en segundo plano que revisa tomas con >4 min de retraso y dispara correos de aviso a los familiares vinculados.
-- **`AlarmNotifier`**: Monitor web que enciende la alarma sonora y muestra el diálogo flotante en el teléfono/pantalla del paciente a la hora exacta.
-- **`RelativeAlertNotifier`**: Monitor web que muestra la alerta roja y hace sonar una alarma en la pantalla del familiar si su paciente no confirma en 4-5 minutos.
+- **`ContextoDeDatos`**: Gestiona las operaciones de lectura y escritura en la base de datos SQLite con Entity Framework Core.
+- **`ControladorAutenticacion`**: Maneja el registro con generación de código único y el inicio de sesión.
+- **`ControladorMedicamentos`**: Crea, lista y elimina medicamentos, autogenerando las tomas diarias para la semana.
+- **`ControladorDosis`**: Devuelve las tomas del día y procesa las confirmaciones del paciente.
+- **`ControladorVinculaciones`**: Permite al familiar vincular pacientes ingresando su código `MR-XXXXXX`.
+- **`ServicioAlertasDosis`**: Servicio automático de fondo que revisa retrasos > 4 min y despacha correos a los familiares.
+
+---
+
+## 4. Componentes Frontend (Aplicación Web/Móvil)
+
+- **`ServicioApiCliente`**: Cliente REST en TypeScript que realiza las peticiones hacia el backend C#.
+- **`NotificadorAlarmaPaciente`**: Monitor activo que a la hora exacta hace sonar la alarma elegida en la cuenta del paciente y le muestra el cuadro emergente para confirmar.
+- **`NotificadorAlertaFamiliar`**: Monitor activo en la cuenta del supervisor que hace sonar una alarma sonora y muestra una tarjeta roja si su paciente lleva más de 4-5 minutos sin confirmar su medicina.
